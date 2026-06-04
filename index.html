@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Kuppiya – NSBM Green University</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #F8FAF8; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+// ── LUCIDE ICONS (inline SVG) ─────────────────────────────────────
+const Icon = ({ d, size=16, color="currentColor", fill="none", strokeWidth=2, extra="" }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" style={{display:"inline-block",flexShrink:0}}>
+    {d.map((p,i) => <path key={i} d={p} />)}
+    {extra && <React.Fragment>{extra}</React.Fragment>}
+  </svg>
+);
+
+const Search = ({size=16,color="currentColor"}) => <Icon size={size} color={color} d={["M21 21l-4.35-4.35","M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"]} />;
+const Play = ({size=16,color="currentColor",fill="none"}) => <Icon size={size} color={color} fill={fill} d={["M5 3l14 9-14 9V3z"]} />;
+const BookOpen = ({size=16,color="currentColor"}) => <Icon size={size} color={color} d={["M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z","M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"]} />;
+const ChevronRight = ({size=16,color="currentColor"}) => <Icon size={size} color={color} d={["M9 18l6-6-6-6"]} />;
+const X = ({size=16,color="currentColor"}) => <Icon size={size} color={color} d={["M18 6L6 18","M6 6l12 12"]} />;
+const Eye = ({size=16,color="currentColor"}) => <Icon size={size} color={color} d={["M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"]} extra={<circle cx="12" cy="12" r="3" />} />;
+const GraduationCap = ({size=16,color="currentColor"}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{display:"inline-block",flexShrink:0}}><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>;
+const LogIn = ({size=16,color="currentColor"}) => <Icon size={size} color={color} d={["M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4","M10 17l5-5-5-5","M15 12H3"]} />;
+const Video = ({size=16,color="currentColor"}) => <Icon size={size} color={color} d={["M22.54 6.42a2.78 2.78 0 0 0-1.95-1.97C18.88 4 12 4 12 4s-6.88 0-8.59.45A2.78 2.78 0 0 0 1.46 6.42C1 8.14 1 12 1 12s0 3.86.46 5.58a2.78 2.78 0 0 0 1.95 1.97C5.12 20 12 20 12 20s6.88 0 8.59-.45a2.78 2.78 0 0 0 1.95-1.97C23 15.86 23 12 23 12s0-3.86-.46-5.58z","M9.75 15.02l5.75-3.02-5.75-3.02v6.04z"]} />;
+const FileText = ({size=16,color="currentColor"}) => <Icon size={size} color={color} d={["M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z","M14 2v6h6","M16 13H8","M16 17H8","M10 9H8"]} />;
+const ClipboardList = ({size=16,color="currentColor"}) => <Icon size={size} color={color} d={["M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2","M9 14l2 2 4-4","M8 2h8a1 1 0 0 1 0 2H8a1 1 0 0 1 0-2z"]} />;
+const Users = ({size=16,color="currentColor"}) => <Icon size={size} color={color} d={["M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2","M23 21v-2a4 4 0 0 0-3-3.87","M16 3.13a4 4 0 0 1 0 7.75"]} extra={<circle cx="9" cy="7" r="4" />} />;
+const Radio = ({size=16,color="currentColor"}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{display:"inline-block",flexShrink:0}}><circle cx="12" cy="12" r="2"/><path d="M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>;
+const Download = ({size=16,color="currentColor"}) => <Icon size={size} color={color} d={["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4","M7 10l5 5 5-5","M12 15V3"]} />;
+const Star = ({size=16,color="currentColor",fill="none"}) => <Icon size={size} color={color} fill={fill} d={["M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"]} />;
+const Clock = ({size=16,color="currentColor"}) => <Icon size={size} color={color} d={["M12 6v6l4 2"]} extra={<circle cx="12" cy="12" r="10" />} />;
+const Calendar = ({size=16,color="currentColor"}) => <Icon size={size} color={color} d={["M3 4h18v18H3z","M16 2v4","M8 2v4","M3 10h18"]} />;
+const CheckCircle = ({size=16,color="currentColor"}) => <Icon size={size} color={color} d={["M22 11.08V12a10 10 0 1 1-5.93-9.14","M22 4L12 14.01l-3-3"]} />;
+const Mic = ({size=16,color="currentColor"}) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{display:"inline-block",flexShrink:0}}><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10a7 7 0 0 1-14 0M12 19v3M8 22h8"/></svg>;
+
+// ── DATA ──────────────────────────────────────────────────────────
+const GREEN = "#006B3C";
+const GREEN_LIGHT = "#52B788";
+const GREEN_BG = "#E8F5EE";
+
+const TUTORS = ["Amara Silva","Kasun Perera","Nimal Fernando","Dilani Jayaweera","Ruwan Mendis","Priya Cooray"];
+const THUMBS = ["#1B4332","#2D6A4F","#40916C","#006B3C","#0A3622","#1A5C3A"];
+
+function mkVideos(topics) {
+  return topics.map((title,i) => ({
+    id:i, title,
+    duration:`${10+(i*4)%18}:${String((i*13)%60).padStart(2,"0")}`,
+    views:90+i*53,
+    tutor:TUTORS[i%TUTORS.length],
+    color:THUMBS[i%THUMBS.length],
+  }));
+}
+
+const NOTES_DATA = [
+  { id:"n1", faculty:"Computing", degree:"BSE", module:"Programming Fundamentals (Java)", code:"PRG101", title:"Complete Java OOP Notes", pages:42, downloads:1240, rating:4.8, author:"Kasun Perera", type:"notes", color:"#1565C0", bg:"#E3F2FD" },
+  { id:"n2", faculty:"Computing", degree:"BSE", module:"Data Structures & Algorithms", code:"ALG201", title:"DSA Cheat Sheet – All Algorithms", pages:18, downloads:980, rating:4.9, author:"Nimal Fernando", type:"notes", color:"#1565C0", bg:"#E3F2FD" },
+  { id:"n3", faculty:"Business", degree:"BAF", module:"Financial Accounting I", code:"FIN101", title:"FIN101 Full Lecture Notes Y1", pages:56, downloads:1560, rating:4.7, author:"Dilani Jayaweera", type:"notes", color:"#006B3C", bg:"#E8F5EE" },
+  { id:"n4", faculty:"Business", degree:"BAF", module:"Management Accounting I", code:"MAC201", title:"Standard Costing & Variances Summary", pages:22, downloads:870, rating:4.6, author:"Amara Silva", type:"notes", color:"#006B3C", bg:"#E8F5EE" },
+  { id:"n5", faculty:"Engineering", degree:"EEE", module:"Circuit Theory", code:"CKT101", title:"Circuit Theory Formula Sheet", pages:8, downloads:2100, rating:5.0, author:"Ruwan Mendis", type:"notes", color:"#BF360C", bg:"#FBE9E7" },
+  { id:"n6", faculty:"Science", degree:"BMS", module:"Cell Biology & Genetics", code:"BIO101", title:"Genetics & DNA – Visual Notes", pages:30, downloads:640, rating:4.5, author:"Priya Cooray", type:"notes", color:"#6A1B9A", bg:"#F3E5F5" },
+  { id:"n7", faculty:"Law", degree:"LLB", module:"Criminal Law", code:"CRL201", title:"Criminal Law Case Summaries", pages:35, downloads:520, rating:4.7, author:"Kasun Perera", type:"notes", color:"#37474F", bg:"#ECEFF1" },
+  { id:"n8", faculty:"Computing", degree:"BCN", module:"Computer Networking Fundamentals", code:"NET101", title:"OSI & TCP/IP Model Notes", pages:24, downloads:1100, rating:4.8, author:"Nimal Fernando", type:"notes", color:"#1565C0", bg:"#E3F2FD" },
+];
+
+const PAPERS_DATA = [
+  { id:"p1", faculty:"Computing", degree:"BSE", module:"Programming Fundamentals (Java)", code:"PRG101", title:"PRG101 Final Exam 2023", year:"2023", semester:"S2", type:"Final", hasMS:true, downloads:1840, color:"#1565C0", bg:"#E3F2FD" },
+  { id:"p2", faculty:"Computing", degree:"BSE", module:"Programming Fundamentals (Java)", code:"PRG101", title:"PRG101 Mid Exam 2023", year:"2023", semester:"S1", type:"Mid", hasMS:true, downloads:1320, color:"#1565C0", bg:"#E3F2FD" },
+  { id:"p3", faculty:"Computing", degree:"BSE", module:"Data Structures & Algorithms", code:"ALG201", title:"ALG201 Final Exam 2023", year:"2023", semester:"S2", type:"Final", hasMS:false, downloads:990, color:"#1565C0", bg:"#E3F2FD" },
+  { id:"p4", faculty:"Business", degree:"BAF", module:"Financial Accounting I", code:"FIN101", title:"FIN101 Final Exam 2023", year:"2023", semester:"S2", type:"Final", hasMS:true, downloads:2210, color:"#006B3C", bg:"#E8F5EE" },
+  { id:"p5", faculty:"Business", degree:"BAF", module:"Financial Accounting I", code:"FIN101", title:"FIN101 Final Exam 2022", year:"2022", semester:"S2", type:"Final", hasMS:true, downloads:1980, color:"#006B3C", bg:"#E8F5EE" },
+  { id:"p6", faculty:"Business", degree:"BAF", module:"Auditing & Assurance", code:"AUD301", title:"AUD301 Final Exam 2023", year:"2023", semester:"S2", type:"Final", hasMS:false, downloads:760, color:"#006B3C", bg:"#E8F5EE" },
+  { id:"p7", faculty:"Engineering", degree:"EEE", module:"Circuit Theory", code:"CKT101", title:"CKT101 Final Exam 2023", year:"2023", semester:"S2", type:"Final", hasMS:true, downloads:1450, color:"#BF360C", bg:"#FBE9E7" },
+  { id:"p8", faculty:"Science", degree:"BMS", module:"Cell Biology & Genetics", code:"BIO101", title:"BIO101 Mid Exam 2023", year:"2023", semester:"S1", type:"Mid", hasMS:true, downloads:430, color:"#6A1B9A", bg:"#F3E5F5" },
+  { id:"p9", faculty:"Law", degree:"LLB", module:"Criminal Law", code:"CRL201", title:"CRL201 Final Exam 2023", year:"2023", semester:"S2", type:"Final", hasMS:false, downloads:380, color:"#37474F", bg:"#ECEFF1" },
+];
+
+const MS_DATA = PAPERS_DATA.filter(p => p.hasMS).map(p => ({
+  ...p, id:"ms"+p.id,
+  title:p.title.replace("Exam","Marking Scheme"),
+  type:"Marking Scheme",
+  downloads:Math.floor(p.downloads*0.7),
+}));
+
+const MENTORS_DATA = [
+  { id:"m1", name:"Kasun Perera", faculty:"Computing", expertise:["Java","DSA","Web Dev"], degree:"MSc Software Engineering", rating:4.9, sessions:142, bio:"4th year BSE student. Batch top. Helped 200+ juniors pass PRG101 and ALG201.", avatar:"KP", color:"#1565C0", available:true, sessionFee:"Free" },
+  { id:"m2", name:"Dilani Jayaweera", faculty:"Business", expertise:["Financial Accounting","Taxation","IFRS"], degree:"BSc Accounting & Finance (Hons)", rating:4.8, sessions:98, bio:"BAF finalist. Specialist in FIN101, FIN201, TAX301. Past paper solving sessions every week.", avatar:"DJ", color:"#006B3C", available:true, sessionFee:"Free" },
+  { id:"m3", name:"Nimal Fernando", faculty:"Computing", expertise:["Networking","Cloud","Cisco"], degree:"BSc Computer Networks", rating:4.7, sessions:76, bio:"BCN Year 3. CCNA certified. Can help with all NET modules and lab practicals.", avatar:"NF", color:"#1565C0", available:false, sessionFee:"Free" },
+  { id:"m4", name:"Ruwan Mendis", faculty:"Engineering", expertise:["Circuit Theory","Embedded Systems","Arduino"], degree:"BSc Electrical Engineering", rating:5.0, sessions:55, bio:"EEE Year 4. Circuit theory wizard. Formula sheets + past paper walkthroughs.", avatar:"RM", color:"#BF360C", available:true, sessionFee:"Free" },
+  { id:"m5", name:"Priya Cooray", faculty:"Science", expertise:["Cell Biology","Genetics","Anatomy"], degree:"BSc Biomedical Science", rating:4.6, sessions:43, bio:"BMS Year 3. Lab report help + theory revision for BIO101, ANA201.", avatar:"PC", color:"#6A1B9A", available:true, sessionFee:"Free" },
+  { id:"m6", name:"Amara Silva", faculty:"Business", expertise:["Management Accounting","Budgeting","Costing"], degree:"BSc Accounting & Finance", rating:4.8, sessions:87, bio:"MAC201 & AMA401 specialist. Standard costing variances explained simply.", avatar:"AS", color:"#006B3C", available:false, sessionFee:"Free" },
+];
+
+const LIVE_DATA = [
+  { id:"l1", title:"FIN101 – Final Exam Revision: Income Statement & Balance Sheet", mentor:"Dilani Jayaweera", faculty:"Business", module:"FIN101", date:"2026-06-05", time:"7:00 PM", duration:"2h", enrolled:84, capacity:100, status:"upcoming", color:"#006B3C", bg:"#E8F5EE" },
+  { id:"l2", title:"PRG101 – Java OOP Last Minute Kuppiya Session", mentor:"Kasun Perera", faculty:"Computing", module:"PRG101", date:"2026-06-04", time:"8:00 PM", duration:"1.5h", enrolled:120, capacity:120, status:"full", color:"#1565C0", bg:"#E3F2FD" },
+  { id:"l3", title:"CKT101 – Circuit Analysis & Thevenin's Theorem", mentor:"Ruwan Mendis", faculty:"Engineering", module:"CKT101", date:"2026-06-06", time:"6:30 PM", duration:"2h", enrolled:45, capacity:80, status:"upcoming", color:"#BF360C", bg:"#FBE9E7" },
+  { id:"l4", title:"ALG201 – Sorting Algorithms & Big-O Complexity", mentor:"Kasun Perera", faculty:"Computing", module:"ALG201", date:"2026-06-07", time:"7:30 PM", duration:"1.5h", enrolled:67, capacity:100, status:"upcoming", color:"#1565C0", bg:"#E3F2FD" },
+  { id:"l5", title:"TAX301 – Sri Lanka Tax System: VAT & Income Tax", mentor:"Dilani Jayaweera", faculty:"Business", module:"TAX301", date:"2026-06-03", time:"7:00 PM", duration:"2h", enrolled:92, capacity:100, status:"live", color:"#006B3C", bg:"#E8F5EE" },
+  { id:"l6", title:"BIO101 – Cell Division: Mitosis & Meiosis Walkthrough", mentor:"Priya Cooray", faculty:"Science", module:"BIO101", date:"2026-06-08", time:"5:00 PM", duration:"1h", enrolled:28, capacity:60, status:"upcoming", color:"#6A1B9A", bg:"#F3E5F5" },
+];
+
+const FACULTIES = [
+  {
+    id:"business", name:"Faculty of Business", short:"Business", icon:"📊",
+    color:"#006B3C", bg:"#E8F5EE",
+    degrees:[
+      { id:"baf", name:"BSc (Hons) Accounting & Finance", code:"BAF", duration:"4 Years", type:"UGC Approved – NSBM",
+        modules:[
+          { id:"fin101", name:"Financial Accounting I", code:"FIN101", year:1, videos:mkVideos(["Intro to Accounting & The Accounting Equation","Journal Entries & Ledger Accounts","Trial Balance","Preparing the Income Statement","Preparing the Balance Sheet","Adjusting & Closing Entries","Bank Reconciliation","Final Accounts – Practice Q&A"]) },
+          { id:"mgt101", name:"Principles of Management", code:"MGT101", year:1, videos:mkVideos(["Management Functions Overview","Planning & Decision Making","Organisational Structure","Leadership Styles","Motivation Theories","Controlling & Performance"]) },
+          { id:"eco101", name:"Economics for Business", code:"ECO101", year:1, videos:mkVideos(["Demand & Supply Analysis","Elasticity of Demand","Market Structures","National Income & GDP","Inflation Types & Causes","Monetary Policy","Fiscal Policy"]) },
+          { id:"bms101", name:"Business Mathematics & Statistics", code:"BMS101", year:1, videos:mkVideos(["Sets & Functions","Differentiation – Rules & Applications","Integration Basics","Descriptive Statistics","Probability Fundamentals","Regression & Correlation"]) },
+          { id:"fin201", name:"Financial Accounting II", code:"FIN201", year:2, videos:mkVideos(["Partnership Accounts","Company Formation & Shares","IFRS Overview","IAS 2 – Inventories","IAS 16 – PPE","Revenue Recognition (IFRS 15)","Provisions & Contingencies (IAS 37)","Consolidated Statements – Basics"]) },
+          { id:"mac201", name:"Management Accounting I", code:"MAC201", year:2, videos:mkVideos(["Cost Classification","Job Order Costing","Process Costing","Absorption vs Marginal Costing","Budgeting – Master Budget","Standard Costing & Variances"]) },
+          { id:"cfl201", name:"Corporate Finance I", code:"CFL201", year:2, videos:mkVideos(["Time Value of Money","NPV & IRR – Capital Budgeting","Risk & Return Concepts","CAPM Model","Weighted Average Cost of Capital","Capital Structure Theories"]) },
+          { id:"law201", name:"Business Law", code:"LAW201", year:2, videos:mkVideos(["Contract Law Fundamentals","Offer, Acceptance & Consideration","Company Law – Incorporation","Agency Law","Intellectual Property Rights","Employment Law in Sri Lanka"]) },
+          { id:"aud301", name:"Auditing & Assurance", code:"AUD301", year:3, videos:mkVideos(["Audit Overview & Objectives","Audit Risk Model","Understanding Internal Controls","Audit Evidence & Sampling","ISA Key Standards","Fraud Detection Techniques","Going Concern Assessment","Audit Report Writing","Ethics for Auditors","Exam Practice – Past Papers"]) },
+          { id:"tax301", name:"Taxation", code:"TAX301", year:3, videos:mkVideos(["Sri Lanka Tax System Overview","Income Tax – Individuals","Income Tax – Companies","VAT & Debit Tax","Withholding Tax (WHT)","ESC & NBT","Tax Returns & Filing via RAMIS","Tax Planning Strategies","International Taxation Basics"]) },
+          { id:"fm301", name:"Financial Management", code:"FM301", year:3, videos:mkVideos(["Working Capital Cycle","Cash & Treasury Management","Receivables Management","Inventory Management","Short-term Financing","Dividend Policy Theories","Foreign Exchange Risk","Derivatives – Basics"]) },
+          { id:"afr401", name:"Advanced Financial Reporting", code:"AFR401", year:4, videos:mkVideos(["IFRS 16 – Leases","IFRS 9 – Financial Instruments","IFRS 3 – Business Combinations","Consolidated Statements – Complex","IAS 12 – Deferred Tax","EPS Calculations","Segment Reporting (IFRS 8)","Statement of Cash Flows","Sustainability Reporting","Exam Revision – AFR"]) },
+          { id:"ama401", name:"Advanced Management Accounting", code:"AMA401", year:4, videos:mkVideos(["Activity-Based Costing","Transfer Pricing Methods","Balanced Scorecard","Performance Measurement Systems","Strategic Cost Management","Value Chain Analysis"]) },
+        ]
+      },
+      { id:"bbm", name:"BSc (Hons) Business Management", code:"BBM", duration:"3 Years", type:"UGC Approved – NSBM",
+        modules:[
+          { id:"mkt101", name:"Principles of Marketing", code:"MKT101", year:1, videos:mkVideos(["Marketing Mix (4Ps)","Market Research Methods","Consumer Behaviour","Segmentation & Targeting","Branding Strategy","Digital Marketing Basics"]) },
+          { id:"hrm201", name:"Human Resource Management", code:"HRM201", year:2, videos:mkVideos(["Recruitment & Selection","Training & Development","Performance Appraisal","Compensation & Benefits","Employee Relations","HR Planning & HRIS"]) },
+          { id:"ops301", name:"Operations Management", code:"OPS301", year:3, videos:mkVideos(["Supply Chain Management","Total Quality Management","Lean Manufacturing","Inventory Control Methods","Project Planning (CPM/PERT)","Process Design & Capacity"]) },
+        ]
+      },
+      { id:"ibm", name:"BSc (Hons) International Business Management", code:"IBM", duration:"3 Years", type:"UGC Approved – NSBM",
+        modules:[
+          { id:"ibe101", name:"International Business Environment", code:"IBE101", year:1, videos:mkVideos(["Globalisation Drivers","Trade Theories – Ricardo & Heckscher","Foreign Direct Investment","International Trade Policy","Emerging Market Economies","Global Value Chains"]) },
+          { id:"xcm201", name:"Cross-Cultural Management", code:"XCM201", year:2, videos:mkVideos(["Culture & Business","Hofstede's Dimensions","Negotiation Across Cultures","Managing Global Teams","Expatriate Management","Ethics in Global Business"]) },
+        ]
+      },
+      { id:"bnf", name:"BSc (Hons) Banking & Finance", code:"BNF", duration:"3 Years", type:"Victoria University, Australia",
+        modules:[
+          { id:"bnk101", name:"Principles of Banking", code:"BNK101", year:1, videos:mkVideos(["Banking System Overview","Types of Banks in Sri Lanka","Central Bank Functions","Commercial Banking Operations","Credit Assessment","Basel Accords & Capital Adequacy"]) },
+          { id:"bnk201", name:"Financial Markets & Institutions", code:"FMI201", year:2, videos:mkVideos(["Money Markets","Capital Markets","Stock Exchange Operations","Bond Markets","Mutual Funds & Unit Trusts","CSE & SEC Regulations"]) },
+        ]
+      },
+    ]
+  },
+  {
+    id:"computing", name:"Faculty of Computing", short:"Computing", icon:"💻",
+    color:"#1565C0", bg:"#E3F2FD",
+    degrees:[
+      { id:"bse", name:"BSc (Hons) Software Engineering", code:"BSE", duration:"4 Years", type:"UGC Approved – NSBM",
+        modules:[
+          { id:"prg101", name:"Programming Fundamentals (Java)", code:"PRG101", year:1, videos:mkVideos(["Intro to Java & IDEs","Variables, Data Types & Operators","Control Flow – If/Switch/Loops","Arrays & String Manipulation","OOP – Classes & Objects","Inheritance & Polymorphism","Exception Handling","Collections Framework"]) },
+          { id:"dbs101", name:"Database Systems I", code:"DBS101", year:1, videos:mkVideos(["ER Diagrams & Data Modelling","Relational Model","SQL – DDL & DML","Joins & Subqueries","Normalisation (1NF–3NF)","Transactions & ACID"]) },
+          { id:"web101", name:"Web Development I", code:"WEB101", year:1, videos:mkVideos(["HTML5 Structure","CSS3 Styling & Flexbox","JavaScript Basics","DOM Manipulation","Responsive Design","Bootstrap Framework"]) },
+          { id:"alg201", name:"Data Structures & Algorithms", code:"ALG201", year:2, videos:mkVideos(["Arrays & Linked Lists","Stacks & Queues","Trees & Binary Search Trees","Graph Theory & Traversal","Sorting – Quick, Merge, Heap","Searching Algorithms","Big-O Complexity Analysis","Dynamic Programming Intro"]) },
+          { id:"web201", name:"Web Development II – React & Node", code:"WEB201", year:2, videos:mkVideos(["React Components & JSX","State & Props","React Hooks (useState, useEffect)","Node.js & Express Basics","REST API Design","MongoDB Integration"]) },
+          { id:"sft301", name:"Software Engineering Principles", code:"SFT301", year:3, videos:mkVideos(["SDLC Models – Waterfall vs Agile","Scrum Framework","Requirements Engineering","UML Class & Sequence Diagrams","Design Patterns – GOF","Software Testing Strategies","CI/CD Pipelines"]) },
+          { id:"sec401", name:"Cybersecurity Fundamentals", code:"SEC401", year:4, videos:mkVideos(["Network Security Basics","Cryptography & PKI","Web App Security – OWASP Top 10","Ethical Hacking Overview","Penetration Testing","Incident Response & Forensics"]) },
+        ]
+      },
+      { id:"bcn", name:"BSc (Hons) Computer Networks", code:"BCN", duration:"3 Years", type:"UGC Approved – NSBM",
+        modules:[
+          { id:"net101", name:"Computer Networking Fundamentals", code:"NET101", year:1, videos:mkVideos(["OSI Model – 7 Layers","TCP/IP Model","IP Addressing & Subnetting","Routing Fundamentals","Switching Basics","DNS & DHCP"]) },
+          { id:"net201", name:"Network Administration", code:"NET201", year:2, videos:mkVideos(["Cisco IOS Commands","VLANs & Inter-VLAN Routing","OSPF Configuration","ACLs & Firewalls","VPN Setup","Network Monitoring Tools"]) },
+          { id:"net301", name:"Cloud & Wireless Networking", code:"NET301", year:3, videos:mkVideos(["Cloud Models – IaaS/PaaS/SaaS","AWS & Azure Basics","Wireless Standards – 802.11","WiFi Security – WPA3","SDN Concepts","Network Virtualisation"]) },
+        ]
+      },
+      { id:"mis", name:"BSc in Management Information Systems", code:"MIS", duration:"3 Years", type:"UGC Approved – NSBM",
+        modules:[
+          { id:"mis101", name:"Information Systems Fundamentals", code:"MIS101", year:1, videos:mkVideos(["What is MIS?","IS Classification & Types","ERP Systems Overview","Business Process Modelling","IS in Organisations","Data vs Information vs Knowledge"]) },
+          { id:"mis201", name:"Systems Analysis & Design", code:"MIS201", year:2, videos:mkVideos(["Feasibility Study","Data Flow Diagrams","ER Diagrams for IS","System Prototyping","User Acceptance Testing","System Implementation"]) },
+          { id:"bi301", name:"Business Intelligence & Analytics", code:"BI301", year:3, videos:mkVideos(["Data Warehousing Concepts","ETL Processes","OLAP & Cubes","Data Visualisation – Power BI","Predictive Analytics Basics","Big Data Overview"]) },
+        ]
+      },
+    ]
+  },
+  {
+    id:"engineering", name:"Faculty of Engineering", short:"Engineering", icon:"⚙️",
+    color:"#BF360C", bg:"#FBE9E7",
+    degrees:[
+      { id:"eee", name:"BSc Eng (Hons) Electrical & Electronic Eng", code:"EEE", duration:"4 Years", type:"UGC Approved – NSBM",
+        modules:[
+          { id:"ckt101", name:"Circuit Theory", code:"CKT101", year:1, videos:mkVideos(["Ohm's Law & KVL/KCL","AC & DC Circuit Analysis","Thevenin & Norton Theorems","Phasors & Impedance","Power Factor & Power Analysis","Resonance in Circuits"]) },
+          { id:"sig201", name:"Signals & Systems", code:"SIG201", year:2, videos:mkVideos(["Signal Classification","Fourier Series Representation","Fourier Transform","Laplace Transform","Z-Transform","Sampling Theorem & Aliasing"]) },
+          { id:"emb301", name:"Embedded Systems & Microcontrollers", code:"EMB301", year:3, videos:mkVideos(["Arduino & ESP32 Basics","GPIO & Interrupts","PWM & ADC","I2C & SPI Communication","RTOS Concepts","Embedded C Programming"]) },
+        ]
+      },
+      { id:"cse", name:"BSc Eng (Hons) Computer Systems Engineering", code:"CSE", duration:"4 Years", type:"UGC Approved – NSBM",
+        modules:[
+          { id:"dgt101", name:"Digital Electronics", code:"DGT101", year:1, videos:mkVideos(["Logic Gates & Boolean Algebra","Combinational Circuit Design","Multiplexers & Decoders","Flip-Flops & Latches","Counters & Shift Registers","HDL – VHDL Basics"]) },
+          { id:"coa201", name:"Computer Organisation & Architecture", code:"COA201", year:2, videos:mkVideos(["CPU Architecture","Instruction Set Architecture","Memory Hierarchy","Cache Memory","Pipelining","I/O & Bus Systems"]) },
+        ]
+      },
+      { id:"mce", name:"BSc Eng (Hons) Mechatronic Engineering", code:"MCE", duration:"4 Years", type:"UGC Approved – NSBM",
+        modules:[
+          { id:"rob201", name:"Robotics & Automation", code:"ROB201", year:2, videos:mkVideos(["Robot Kinematics","Actuators & Sensors","Control Systems Basics","PLC Programming","Industrial Automation","Computer Vision Basics"]) },
+        ]
+      },
+    ]
+  },
+  {
+    id:"science", name:"Faculty of Science", short:"Science", icon:"🔬",
+    color:"#6A1B9A", bg:"#F3E5F5",
+    degrees:[
+      { id:"bms", name:"BSc (Hons) Biomedical Science", code:"BMS", duration:"3 Years", type:"Plymouth University, UK",
+        modules:[
+          { id:"bio101", name:"Cell Biology & Genetics", code:"BIO101", year:1, videos:mkVideos(["Cell Structure & Organelles","DNA Structure & Replication","Protein Synthesis","Cell Division – Mitosis/Meiosis","Mendelian Genetics","Genetic Disorders & Mutations"]) },
+          { id:"ana201", name:"Human Anatomy & Physiology", code:"ANA201", year:2, videos:mkVideos(["Skeletal System","Muscular System","Nervous System","Cardiovascular System","Respiratory System","Endocrine & Immune Systems"]) },
+          { id:"mic301", name:"Medical Microbiology", code:"MIC301", year:3, videos:mkVideos(["Bacterial Structure & Growth","Viral Pathogens","Fungal & Parasitic Infections","Antimicrobial Resistance","Diagnostic Techniques","Infection Control"]) },
+        ]
+      },
+      { id:"psy", name:"BSc (Hons) Psychology", code:"PSY", duration:"3 Years", type:"Plymouth University, UK",
+        modules:[
+          { id:"psy101", name:"Introduction to Psychology", code:"PSY101", year:1, videos:mkVideos(["History & Perspectives in Psychology","Research Methods in Psychology","Biological Bases of Behaviour","Sensation & Perception","Memory & Cognitive Processes","Developmental Psychology"]) },
+          { id:"abp201", name:"Abnormal & Clinical Psychology", code:"ABP201", year:2, videos:mkVideos(["What is Abnormal Behaviour?","DSM-5 Classification","Anxiety Disorders","Mood Disorders","Psychotic Disorders","Psychological Therapies"]) },
+        ]
+      },
+    ]
+  },
+  {
+    id:"law", name:"Faculty of Law", short:"Law", icon:"⚖️",
+    color:"#37474F", bg:"#ECEFF1",
+    degrees:[
+      { id:"llb", name:"LLB (Hons) Law", code:"LLB", duration:"4 Years", type:"UGC Approved – NSBM",
+        modules:[
+          { id:"law101", name:"Introduction to Law & Legal System", code:"LAW101", year:1, videos:mkVideos(["Sources of Law","Sri Lanka Legal System","Courts & Jurisdiction","Statutory Interpretation","Constitutional Law Overview","Legal Research Methods"]) },
+          { id:"crl201", name:"Criminal Law", code:"CRL201", year:2, videos:mkVideos(["Elements of a Crime","Actus Reus & Mens Rea","Homicide – Murder & Manslaughter","Theft, Fraud & Cybercrime","Defences in Criminal Law","Sentencing Principles"]) },
+          { id:"cvl301", name:"Civil & Commercial Law", code:"CVL301", year:3, videos:mkVideos(["Law of Contract – Formation","Breach & Remedies","Tort Law – Negligence","Property Law Basics","Company Law","Arbitration & ADR"]) },
+        ]
+      }
+    ]
+  }
+];
+
+// ── HELPERS ───────────────────────────────────────────────────────
+const btn = (active, color) => ({
+  background: active ? color : "#F0F0F0",
+  color: active ? "white" : "#555",
+  border:"none", borderRadius:8, padding:"6px 14px",
+  fontSize:12, fontWeight:700, cursor:"pointer"
+});
+
+// ── NAVBAR ────────────────────────────────────────────────────────
+function Navbar({ search, setSearch, user, onLogin, onLogout, goHome, activeTab, setActiveTab }) {
+  const tabs = [
+    { id:"home", label:"Home", icon:"🏠" },
+    { id:"modules", label:"Modules", icon:"🎬" },
+    { id:"notes", label:"Notes", icon:"📄" },
+    { id:"papers", label:"Past Papers", icon:"📝" },
+    { id:"marking", label:"Marking Schemes", icon:"✅" },
+    { id:"mentors", label:"Mentors", icon:"👨‍🏫" },
+    { id:"live", label:"Live Sessions", icon:"🔴" },
+  ];
+  return (
+    <nav style={{ background:GREEN, position:"sticky", top:0, zIndex:200, boxShadow:"0 2px 8px rgba(0,0,0,0.2)" }}>
+      <div style={{ height:60, display:"flex", alignItems:"center", padding:"0 16px", gap:12 }}>
+        <button onClick={goHome} style={{ background:"none", border:"none", cursor:"pointer", display:"flex", alignItems:"center", gap:8, flexShrink:0 }}>
+          <GraduationCap size={26} color="white" />
+          <span style={{ color:"white", fontWeight:800, fontSize:20, letterSpacing:"-0.5px" }}>Kuppiya</span>
+          <span style={{ color:"#A8D5B5", fontSize:11, fontWeight:500, letterSpacing:"0.5px", marginLeft:2 }}>NSBM</span>
+        </button>
+        <div style={{ flex:1, maxWidth:400, position:"relative" }}>
+          <span style={{ position:"absolute", left:10, top:"50%", transform:"translateY(-50%)", pointerEvents:"none", display:"flex" }}>
+            <Search size={15} color="#999" />
+          </span>
+          <input value={search} onChange={e => setSearch(e.target.value)}
+            placeholder="Search modules, notes, papers..."
+            style={{ width:"100%", padding:"8px 10px 8px 32px", borderRadius:8, border:"none", fontSize:13, outline:"none", boxSizing:"border-box" }}
+          />
+          {search && <button onClick={() => setSearch("")} style={{ position:"absolute", right:8, top:"50%", transform:"translateY(-50%)", background:"none", border:"none", cursor:"pointer", display:"flex" }}><X size={14} color="#999" /></button>}
+        </div>
+        {user ? (
+          <div style={{ display:"flex", alignItems:"center", gap:10, marginLeft:"auto" }}>
+            <div style={{ background:GREEN_LIGHT, borderRadius:"50%", width:32, height:32, display:"flex", alignItems:"center", justifyContent:"center", color:"white", fontWeight:700, fontSize:13, flexShrink:0 }}>
+              {user.name[0].toUpperCase()}
+            </div>
+            <button onClick={onLogout} style={{ background:"rgba(255,255,255,0.15)", border:"none", borderRadius:6, padding:"5px 10px", color:"white", fontSize:12, cursor:"pointer" }}>Logout</button>
+          </div>
+        ) : (
+          <button onClick={onLogin} style={{ background:"white", border:"none", borderRadius:8, padding:"7px 14px", color:GREEN, fontWeight:700, fontSize:13, cursor:"pointer", display:"flex", alignItems:"center", gap:6, flexShrink:0, marginLeft:"auto" }}>
+            <LogIn size={14} /> Sign In
+          </button>
+        )}
+      </div>
+      <div style={{ display:"flex", overflowX:"auto", borderTop:"1px solid rgba(255,255,255,0.1)", scrollbarWidth:"none" }}>
+        {tabs.map(t => (
+          <button key={t.id} onClick={() => { setActiveTab(t.id); setSearch(""); }}
+            style={{ background: activeTab===t.id ? "rgba(255,255,255,0.15)" : "none", border:"none", borderBottom: activeTab===t.id ? "3px solid white" : "3px solid transparent", color:"white", padding:"10px 16px", fontSize:12, fontWeight: activeTab===t.id ? 700 : 500, cursor:"pointer", whiteSpace:"nowrap", display:"flex", alignItems:"center", gap:5, flexShrink:0, opacity: activeTab===t.id ? 1 : 0.75 }}>
+            {t.icon} {t.label}
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
+}
+
+function Breadcrumb({ parts }) {
+  return (
+    <div style={{ padding:"10px 24px", background:"#F0FAF4", borderBottom:"1px solid #D4EDDA", display:"flex", alignItems:"center", gap:6, flexWrap:"wrap" }}>
+      {parts.map((p, i) => (
+        <span key={i} style={{ display:"flex", alignItems:"center", gap:6 }}>
+          {i > 0 && <ChevronRight size={13} color="#999" />}
+          <span onClick={p.onClick} style={{ fontSize:13, color: i===parts.length-1 ? GREEN : "#555", fontWeight: i===parts.length-1 ? 700 : 400, cursor: p.onClick ? "pointer" : "default" }}>{p.label}</span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Home({ onBrowse, onFacultySelect, setActiveTab }) {
+  const featureCards = [
+    { icon:<Video size={22} color="#006B3C"/>, title:"Video Modules", desc:"Faculty-wise kuppiya videos per module", tab:"modules", bg:"#E8F5EE", color:"#006B3C" },
+    { icon:<FileText size={22} color="#1565C0"/>, title:"Notes", desc:"Student-shared lecture notes & summaries", tab:"notes", bg:"#E3F2FD", color:"#1565C0" },
+    { icon:<ClipboardList size={22} color="#BF360C"/>, title:"Past Papers", desc:"NSBM exam papers with year & semester", tab:"papers", bg:"#FBE9E7", color:"#BF360C" },
+    { icon:<CheckCircle size={22} color="#2E7D32"/>, title:"Marking Schemes", desc:"Official answers for past papers", tab:"marking", bg:"#E8F5EE", color:"#2E7D32" },
+    { icon:<Users size={22} color="#6A1B9A"/>, title:"Mentors", desc:"Batch-top seniors who teach for free", tab:"mentors", bg:"#F3E5F5", color:"#6A1B9A" },
+    { icon:<Radio size={22} color="#C62828"/>, title:"Live Sessions", desc:"Live kuppiya sessions before exams", tab:"live", bg:"#FFEBEE", color:"#C62828" },
+  ];
+  return (
+    <>
+      <div style={{ background:"linear-gradient(135deg, #E8F5EE 0%, #C8E6C9 100%)", padding:"48px 24px", textAlign:"center" }}>
+        <div style={{ maxWidth:600, margin:"0 auto" }}>
+          <div style={{ background:GREEN, color:"white", display:"inline-flex", alignItems:"center", gap:6, padding:"5px 16px", borderRadius:20, fontSize:12, marginBottom:18, fontWeight:600, letterSpacing:"0.5px" }}>
+            🎓 NSBM GREEN UNIVERSITY — OFFICIAL KUPPIYA PLATFORM
+          </div>
+          <h1 style={{ fontSize:38, fontWeight:900, color:"#1B4332", margin:"0 0 14px", lineHeight:1.15 }}>Exam eka Crack කරමු! 🔥</h1>
+          <p style={{ fontSize:15, color:"#2D6A4F", marginBottom:28, lineHeight:1.7, maxWidth:480, margin:"0 auto 28px" }}>
+            Batch top aiyta ugannawana eka thamai <strong>Kuppiya</strong> kiynne. Videos, Notes, Past Papers, Marking Schemes, Mentors, Live Sessions — ඔක්කොම free!
+          </p>
+          <button onClick={onBrowse} style={{ background:GREEN, color:"white", border:"none", borderRadius:10, padding:"13px 28px", fontSize:15, fontWeight:700, cursor:"pointer", display:"inline-flex", alignItems:"center", gap:8 }}>
+            <BookOpen size={17} /> Browse Modules
+          </button>
+          <div style={{ display:"flex", gap:24, justifyContent:"center", marginTop:36, flexWrap:"wrap" }}>
+            {[["9,000+","Students"],["5","Faculties"],["220+","Modules"],["1,500+","Videos"],["80+","Notes"],["50+","Past Papers"]].map(([n,l]) => (
+              <div key={l} style={{ textAlign:"center" }}>
+                <div style={{ fontSize:20, fontWeight:900, color:GREEN }}>{n}</div>
+                <div style={{ fontSize:11, color:"#666", marginTop:2 }}>{l}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div style={{ padding:"36px 24px", maxWidth:1100, margin:"0 auto" }}>
+        <h2 style={{ fontSize:20, fontWeight:800, color:"#1B4332", marginBottom:6 }}>Platform Features</h2>
+        <p style={{ color:"#777", fontSize:14, marginBottom:24 }}>ඔබට ඕනෑ දේ select කරන්න</p>
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(170px, 1fr))", gap:14, marginBottom:36 }}>
+          {featureCards.map(fc => (
+            <button key={fc.tab} onClick={() => setActiveTab(fc.tab)}
+              style={{ background:fc.bg, border:`2px solid ${fc.color}20`, borderRadius:16, padding:"20px 14px", cursor:"pointer", textAlign:"left", display:"flex", flexDirection:"column", gap:10, transition:"all 0.15s" }}
+              onMouseEnter={e => { e.currentTarget.style.transform="translateY(-4px)"; e.currentTarget.style.boxShadow=`0 8px 20px ${fc.color}25`; }}
+              onMouseLeave={e => { e.currentTarget.style.transform="none"; e.currentTarget.style.boxShadow="none"; }}>
+              <div style={{ background:"white", borderRadius:10, width:44, height:44, display:"flex", alignItems:"center", justifyContent:"center", boxShadow:`0 2px 8px ${fc.color}20` }}>{fc.icon}</div>
+              <div>
+                <div style={{ fontWeight:800, fontSize:13, color:fc.color }}>{fc.title}</div>
+                <div style={{ fontSize:11, color:"#777", marginTop:3, lineHeight:1.4 }}>{fc.desc}</div>
+              </div>
+            </button>
+          ))}
+        </div>
+        <h2 style={{ fontSize:20, fontWeight:800, color:"#1B4332", marginBottom:6 }}>Faculties</h2>
+        <p style={{ color:"#777", fontSize:14, marginBottom:20 }}>ඔබේ faculty eka select කරන්න</p>
+        <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(180px, 1fr))", gap:14 }}>
+          {FACULTIES.map(f => (
+            <button key={f.id} onClick={() => onFacultySelect(f)}
+              style={{ background:f.bg, border:`2px solid ${f.color}25`, borderRadius:16, padding:"22px 14px", cursor:"pointer", textAlign:"center", display:"flex", flexDirection:"column", alignItems:"center", gap:10, transition:"all 0.15s" }}
+              onMouseEnter={e => { e.currentTarget.style.transform="translateY(-4px)"; e.currentTarget.style.boxShadow=`0 8px 20px ${f.color}20`; }}
+              onMouseLeave={e => { e.currentTarget.style.transform="none"; e.currentTarget.style.boxShadow="none"; }}>
+              <span style={{ fontSize:34 }}>{f.icon}</span>
+              <span style={{ fontWeight:800, fontSize:13, color:f.color, lineHeight:1.3 }}>{f.name}</span>
+              <span style={{ background:`${f.color}15`, color:f.color, fontSize:11, padding:"3px 9px", borderRadius:8, fontWeight:600 }}>{f.degrees.length} Degrees</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
+
+function DegreeList({ faculty, onSelect }) {
+  return (
+    <div style={{ padding:"28px 24px", maxWidth:1100, margin:"0 auto" }}>
+      <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:20 }}>
+        <span style={{ fontSize:32 }}>{faculty.icon}</span>
+        <div>
+          <h2 style={{ fontSize:20, fontWeight:800, color:"#1B4332", margin:0 }}>{faculty.name}</h2>
+          <p style={{ color:"#777", fontSize:13, margin:0 }}>Degree program ekkak select කරන්න</p>
+        </div>
+      </div>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(290px, 1fr))", gap:14 }}>
+        {faculty.degrees.map(d => {
+          const totalVids = d.modules.reduce((a,m) => a+m.videos.length, 0);
+          return (
+            <button key={d.id} onClick={() => onSelect(d)}
+              style={{ background:"white", border:`1.5px solid ${faculty.color}20`, borderRadius:14, padding:"18px", cursor:"pointer", textAlign:"left", transition:"all 0.15s" }}
+              onMouseEnter={e => { e.currentTarget.style.borderColor=faculty.color; e.currentTarget.style.boxShadow=`0 4px 16px ${faculty.color}15`; }}
+              onMouseLeave={e => { e.currentTarget.style.borderColor=`${faculty.color}20`; e.currentTarget.style.boxShadow="none"; }}>
+              <div style={{ display:"flex", justifyContent:"space-between", marginBottom:10 }}>
+                <span style={{ background:faculty.bg, color:faculty.color, fontSize:12, padding:"3px 10px", borderRadius:8, fontWeight:700 }}>{d.code}</span>
+                <span style={{ background:"#F5F5F5", color:"#777", fontSize:11, padding:"3px 9px", borderRadius:8 }}>{d.duration}</span>
+              </div>
+              <h3 style={{ fontSize:14, fontWeight:700, color:"#1B4332", margin:"0 0 6px", lineHeight:1.4 }}>{d.name}</h3>
+              <p style={{ fontSize:12, color:"#999", margin:"0 0 12px" }}>{d.type}</p>
+              <div style={{ display:"flex", gap:14 }}>
+                <span style={{ fontSize:12, color:"#666", display:"flex", alignItems:"center", gap:4 }}><BookOpen size={13} color={faculty.color} /> {d.modules.length} Modules</span>
+                <span style={{ fontSize:12, color:"#666", display:"flex", alignItems:"center", gap:4 }}><Video size={13} color={faculty.color} /> {totalVids} Videos</span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ModuleList({ faculty, degree, onSelect }) {
+  const [yr, setYr] = useState("all");
+  const years = [...new Set(degree.modules.map(m => m.year))].sort();
+  const list = yr === "all" ? degree.modules : degree.modules.filter(m => m.year === +yr);
+  return (
+    <div style={{ padding:"28px 24px", maxWidth:1100, margin:"0 auto" }}>
+      <div style={{ marginBottom:20 }}>
+        <div style={{ display:"flex", gap:8, marginBottom:6 }}>
+          <span style={{ background:faculty.bg, color:faculty.color, fontSize:12, padding:"3px 10px", borderRadius:8, fontWeight:700 }}>{degree.code}</span>
+          <span style={{ background:"#F5F5F5", color:"#777", fontSize:11, padding:"3px 10px", borderRadius:8 }}>{degree.type}</span>
+        </div>
+        <h2 style={{ fontSize:18, fontWeight:800, color:"#1B4332", margin:"6px 0 2px" }}>{degree.name}</h2>
+        <p style={{ color:"#999", fontSize:13, margin:0 }}>{degree.modules.length} Modules • {degree.modules.reduce((a,m)=>a+m.videos.length,0)} Total Videos</p>
+      </div>
+      <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:20 }}>
+        {["all",...years.map(String)].map(y => (
+          <button key={y} onClick={() => setYr(y)} style={btn(yr===y, faculty.color)}>{y==="all"?"All Years":`Year ${y}`}</button>
+        ))}
+      </div>
+      <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+        {list.map(m => (
+          <button key={m.id} onClick={() => onSelect(m)}
+            style={{ background:"white", border:"1px solid #E8E8E8", borderRadius:12, padding:"14px 18px", cursor:"pointer", textAlign:"left", display:"flex", alignItems:"center", gap:14, transition:"all 0.15s" }}
+            onMouseEnter={e => { e.currentTarget.style.borderColor=faculty.color; e.currentTarget.style.background=faculty.bg; }}
+            onMouseLeave={e => { e.currentTarget.style.borderColor="#E8E8E8"; e.currentTarget.style.background="white"; }}>
+            <div style={{ background:faculty.bg, borderRadius:10, width:42, height:42, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+              <BookOpen size={18} color={faculty.color} />
+            </div>
+            <div style={{ flex:1 }}>
+              <div style={{ display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }}>
+                <span style={{ fontWeight:700, color:"#1B4332", fontSize:14 }}>{m.name}</span>
+                <span style={{ background:"#F5F5F5", color:"#888", fontSize:11, padding:"1px 7px", borderRadius:5 }}>{m.code}</span>
+              </div>
+              <div style={{ display:"flex", gap:12, marginTop:4 }}>
+                <span style={{ fontSize:12, color:"#999" }}>🎬 {m.videos.length} videos</span>
+                <span style={{ fontSize:12, color:"#999" }}>📅 Year {m.year}</span>
+              </div>
+            </div>
+            <ChevronRight size={16} color="#CCC" />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function VideoGrid({ faculty, mod }) {
+  return (
+    <div style={{ padding:"28px 24px", maxWidth:1100, margin:"0 auto" }}>
+      <div style={{ display:"flex", gap:8, marginBottom:8, flexWrap:"wrap" }}>
+        <span style={{ background:faculty.bg, color:faculty.color, fontSize:12, padding:"3px 10px", borderRadius:8, fontWeight:700 }}>{mod.code}</span>
+        <span style={{ background:"#F5F5F5", color:"#777", fontSize:11, padding:"3px 10px", borderRadius:8 }}>Year {mod.year}</span>
+        <span style={{ background:"#FFF8E1", color:"#F57F17", fontSize:11, padding:"3px 10px", borderRadius:8, fontWeight:600 }}>📚 Exam Prep Kuppiya</span>
+      </div>
+      <h2 style={{ fontSize:18, fontWeight:800, color:"#1B4332", margin:"8px 0 4px" }}>{mod.name}</h2>
+      <p style={{ color:"#999", fontSize:13, margin:"0 0 24px" }}>{mod.videos.length} videos — batch top aiyta ugannawana eka thamai Kuppiya!</p>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(230px, 1fr))", gap:16 }}>
+        {mod.videos.map((v, i) => (
+          <div key={v.id} style={{ background:"white", borderRadius:14, overflow:"hidden", border:"1px solid #EBEBEB", cursor:"pointer", transition:"all 0.15s" }}
+            onMouseEnter={e => { e.currentTarget.style.transform="translateY(-4px)"; e.currentTarget.style.boxShadow="0 8px 20px rgba(0,0,0,0.1)"; }}
+            onMouseLeave={e => { e.currentTarget.style.transform="none"; e.currentTarget.style.boxShadow="none"; }}>
+            <div style={{ background:v.color, height:130, display:"flex", alignItems:"center", justifyContent:"center", position:"relative" }}>
+              <div style={{ background:"rgba(255,255,255,0.2)", borderRadius:"50%", width:44, height:44, display:"flex", alignItems:"center", justifyContent:"center" }}>
+                <Play size={20} color="white" fill="white" />
+              </div>
+              <span style={{ position:"absolute", bottom:7, right:7, background:"rgba(0,0,0,0.65)", color:"white", fontSize:11, padding:"2px 7px", borderRadius:4 }}>{v.duration}</span>
+              <span style={{ position:"absolute", top:7, left:7, background:"rgba(0,0,0,0.45)", color:"white", fontSize:10, padding:"2px 7px", borderRadius:4, fontWeight:700 }}>#{i+1}</span>
+            </div>
+            <div style={{ padding:"12px" }}>
+              <h4 style={{ fontSize:13, fontWeight:700, color:"#1B4332", margin:"0 0 8px", lineHeight:1.4 }}>{v.title}</h4>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+                <span style={{ fontSize:11, color:"#AAA" }}>{v.tutor}</span>
+                <span style={{ fontSize:11, color:"#BBB", display:"flex", alignItems:"center", gap:3 }}><Eye size={11} /> {v.views}</span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ResourceCard({ item, type }) {
+  const isMS = type === "marking";
+  const isPaper = type === "papers";
+  return (
+    <div style={{ background:"white", border:"1px solid #EBEBEB", borderRadius:14, overflow:"hidden", transition:"all 0.15s", cursor:"pointer" }}
+      onMouseEnter={e => { e.currentTarget.style.transform="translateY(-3px)"; e.currentTarget.style.boxShadow=`0 8px 20px ${item.color}15`; e.currentTarget.style.borderColor=item.color+"40"; }}
+      onMouseLeave={e => { e.currentTarget.style.transform="none"; e.currentTarget.style.boxShadow="none"; e.currentTarget.style.borderColor="#EBEBEB"; }}>
+      <div style={{ background:item.bg, padding:"16px", display:"flex", alignItems:"center", gap:12, borderBottom:`3px solid ${item.color}30` }}>
+        <div style={{ background:"white", borderRadius:10, width:44, height:44, display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0, boxShadow:`0 2px 8px ${item.color}20` }}>
+          {isMS ? <CheckCircle size={20} color="#2E7D32" /> : isPaper ? <ClipboardList size={20} color={item.color} /> : <FileText size={20} color={item.color} />}
+        </div>
+        <div style={{ flex:1, minWidth:0 }}>
+          <div style={{ fontWeight:800, fontSize:13, color:item.color, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{item.title}</div>
+          <div style={{ fontSize:11, color:"#888", marginTop:2 }}>{item.faculty} • {item.degree} • {item.code}</div>
+        </div>
+      </div>
+      <div style={{ padding:"12px 16px" }}>
+        <div style={{ fontSize:12, color:"#555", marginBottom:12, lineHeight:1.5 }}>{item.module}</div>
+        <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:12 }}>
+          {isPaper || isMS ? (
+            <>
+              <span style={{ background:"#F5F5F5", color:"#666", fontSize:11, padding:"3px 8px", borderRadius:6, display:"flex", alignItems:"center", gap:3 }}><Calendar size={10} /> {item.year}</span>
+              <span style={{ background:"#F5F5F5", color:"#666", fontSize:11, padding:"3px 8px", borderRadius:6 }}>{item.semester}</span>
+              <span style={{ background: item.type==="Final"?"#FFF3E0":"#E8F5E9", color: item.type==="Final"?"#E65100":"#2E7D32", fontSize:11, padding:"3px 8px", borderRadius:6, fontWeight:700 }}>{item.type}</span>
+            </>
+          ) : (
+            <>
+              <span style={{ background:"#F5F5F5", color:"#666", fontSize:11, padding:"3px 8px", borderRadius:6 }}>{item.pages} pages</span>
+              <span style={{ background:"#F5F5F5", color:"#666", fontSize:11, padding:"3px 8px", borderRadius:6, display:"flex", alignItems:"center", gap:3 }}>
+                {[1,2,3,4,5].map(s => <Star key={s} size={9} fill={s<=Math.round(item.rating)?"#FFC107":"none"} color="#FFC107" />)}
+                {item.rating}
+              </span>
+            </>
+          )}
+        </div>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+          <span style={{ fontSize:11, color:"#AAA", display:"flex", alignItems:"center", gap:3 }}><Download size={11} /> {item.downloads} downloads</span>
+          <button style={{ background:item.color, color:"white", border:"none", borderRadius:8, padding:"6px 14px", fontSize:12, fontWeight:700, cursor:"pointer", display:"flex", alignItems:"center", gap:5 }}>
+            <Download size={12} /> Download
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function NotesPage() {
+  const [filter, setFilter] = useState("all");
+  const faculties = ["all", ...new Set(NOTES_DATA.map(n => n.faculty))];
+  const list = filter==="all" ? NOTES_DATA : NOTES_DATA.filter(n => n.faculty===filter);
+  const facColor = { Computing:"#1565C0", Business:"#006B3C", Engineering:"#BF360C", Science:"#6A1B9A", Law:"#37474F" };
+  return (
+    <div style={{ padding:"28px 24px", maxWidth:1100, margin:"0 auto" }}>
+      <div style={{ marginBottom:20 }}>
+        <h2 style={{ fontSize:22, fontWeight:900, color:"#1B4332", margin:"0 0 4px", display:"flex", alignItems:"center", gap:8 }}><FileText size={22} color={GREEN} /> Notes</h2>
+        <p style={{ color:"#777", fontSize:14, margin:0 }}>Student-shared lecture notes, summaries & cheat sheets — all free to download</p>
+      </div>
+      <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:24 }}>
+        {faculties.map(f => <button key={f} onClick={() => setFilter(f)} style={btn(filter===f, facColor[f]||GREEN)}>{f==="all"?"All Faculties":f}</button>)}
+      </div>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(280px, 1fr))", gap:16 }}>
+        {list.map(n => <ResourceCard key={n.id} item={n} type="notes" />)}
+      </div>
+    </div>
+  );
+}
+
+function PastPapersPage() {
+  const [filter, setFilter] = useState("all");
+  const [yearFilter, setYearFilter] = useState("all");
+  const faculties = ["all", ...new Set(PAPERS_DATA.map(p => p.faculty))];
+  const years = ["all", ...[...new Set(PAPERS_DATA.map(p => p.year))]].sort((a,b)=>b-a);
+  const facColor = { Computing:"#1565C0", Business:"#006B3C", Engineering:"#BF360C", Science:"#6A1B9A", Law:"#37474F" };
+  let list = filter==="all" ? PAPERS_DATA : PAPERS_DATA.filter(p => p.faculty===filter);
+  if (yearFilter!=="all") list = list.filter(p => p.year===yearFilter);
+  return (
+    <div style={{ padding:"28px 24px", maxWidth:1100, margin:"0 auto" }}>
+      <div style={{ marginBottom:20 }}>
+        <h2 style={{ fontSize:22, fontWeight:900, color:"#1B4332", margin:"0 0 4px", display:"flex", alignItems:"center", gap:8 }}><ClipboardList size={22} color="#BF360C" /> Past Papers</h2>
+        <p style={{ color:"#777", fontSize:14, margin:0 }}>NSBM exam papers — Mid, Final, all years. PDF download.</p>
+      </div>
+      <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:12 }}>
+        {faculties.map(f => <button key={f} onClick={() => setFilter(f)} style={btn(filter===f, facColor[f]||GREEN)}>{f==="all"?"All Faculties":f}</button>)}
+      </div>
+      <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:24 }}>
+        {years.map(y => <button key={y} onClick={() => setYearFilter(y)} style={btn(yearFilter===y, "#455A64")}>{y==="all"?"All Years":y}</button>)}
+      </div>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(280px, 1fr))", gap:16 }}>
+        {list.map(p => <ResourceCard key={p.id} item={p} type="papers" />)}
+      </div>
+    </div>
+  );
+}
+
+function MarkingSchemesPage() {
+  const [filter, setFilter] = useState("all");
+  const faculties = ["all", ...new Set(MS_DATA.map(p => p.faculty))];
+  const facColor = { Computing:"#1565C0", Business:"#006B3C", Engineering:"#BF360C", Science:"#6A1B9A", Law:"#37474F" };
+  const list = filter==="all" ? MS_DATA : MS_DATA.filter(p => p.faculty===filter);
+  return (
+    <div style={{ padding:"28px 24px", maxWidth:1100, margin:"0 auto" }}>
+      <div style={{ marginBottom:20 }}>
+        <h2 style={{ fontSize:22, fontWeight:900, color:"#1B4332", margin:"0 0 4px", display:"flex", alignItems:"center", gap:8 }}><CheckCircle size={22} color="#2E7D32" /> Marking Schemes</h2>
+        <p style={{ color:"#777", fontSize:14, margin:0 }}>Official answer guides for NSBM past papers. Self-check & revision tool.</p>
+      </div>
+      <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:24 }}>
+        {faculties.map(f => <button key={f} onClick={() => setFilter(f)} style={btn(filter===f, facColor[f]||"#2E7D32")}>{f==="all"?"All Faculties":f}</button>)}
+      </div>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(280px, 1fr))", gap:16 }}>
+        {list.map(p => <ResourceCard key={p.id} item={p} type="marking" />)}
+      </div>
+    </div>
+  );
+}
+
+function MentorsPage() {
+  const [filter, setFilter] = useState("all");
+  const [selected, setSelected] = useState(null);
+  const faculties = ["all", ...new Set(MENTORS_DATA.map(m => m.faculty))];
+  const facColor = { Computing:"#1565C0", Business:"#006B3C", Engineering:"#BF360C", Science:"#6A1B9A", Law:"#37474F" };
+  const list = filter==="all" ? MENTORS_DATA : MENTORS_DATA.filter(m => m.faculty===filter);
+  if (selected) {
+    const m = selected;
+    return (
+      <div style={{ padding:"28px 24px", maxWidth:700, margin:"0 auto" }}>
+        <button onClick={() => setSelected(null)} style={{ background:"none", border:"none", cursor:"pointer", color:GREEN, fontWeight:700, fontSize:14, marginBottom:20, display:"flex", alignItems:"center", gap:6 }}>← Back to Mentors</button>
+        <div style={{ background:"white", borderRadius:20, overflow:"hidden", border:"1px solid #EBEBEB" }}>
+          <div style={{ background:`linear-gradient(135deg, ${m.color}15, ${m.color}30)`, padding:"32px 24px", display:"flex", gap:20, alignItems:"center" }}>
+            <div style={{ background:m.color, borderRadius:"50%", width:72, height:72, display:"flex", alignItems:"center", justifyContent:"center", color:"white", fontWeight:900, fontSize:22, flexShrink:0 }}>{m.avatar}</div>
+            <div>
+              <h2 style={{ fontSize:22, fontWeight:900, color:"#1B4332", margin:"0 0 4px" }}>{m.name}</h2>
+              <p style={{ color:"#666", fontSize:14, margin:"0 0 8px" }}>{m.degree}</p>
+              <div style={{ display:"flex", gap:8, flexWrap:"wrap" }}>
+                {m.expertise.map(e => <span key={e} style={{ background:m.color, color:"white", fontSize:11, padding:"3px 10px", borderRadius:20, fontWeight:700 }}>{e}</span>)}
+              </div>
+            </div>
+          </div>
+          <div style={{ padding:"24px" }}>
+            <p style={{ color:"#555", fontSize:14, lineHeight:1.7, marginBottom:20 }}>{m.bio}</p>
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:12, marginBottom:24 }}>
+              {[["⭐ Rating", m.rating+"/5.0"],["🎓 Sessions", m.sessions+" done"],["💰 Fee", m.sessionFee]].map(([l,v]) => (
+                <div key={l} style={{ background:"#F8FAF8", borderRadius:12, padding:"12px", textAlign:"center" }}>
+                  <div style={{ fontSize:13, color:"#999", marginBottom:4 }}>{l}</div>
+                  <div style={{ fontSize:16, fontWeight:800, color:"#1B4332" }}>{v}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ display:"flex", gap:10 }}>
+              <button style={{ flex:1, background: m.available?GREEN:"#E0E0E0", color:"white", border:"none", borderRadius:12, padding:"13px", fontWeight:800, fontSize:14, cursor: m.available?"pointer":"not-allowed" }}>
+                {m.available?"📅 Book a Session":"⏳ Currently Unavailable"}
+              </button>
+              <button style={{ background:"#F0F4FF", color:"#1565C0", border:"none", borderRadius:12, padding:"13px 18px", fontWeight:700, fontSize:13, cursor:"pointer" }}>💬 Message</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div style={{ padding:"28px 24px", maxWidth:1100, margin:"0 auto" }}>
+      <div style={{ marginBottom:20 }}>
+        <h2 style={{ fontSize:22, fontWeight:900, color:"#1B4332", margin:"0 0 4px", display:"flex", alignItems:"center", gap:8 }}><Users size={22} color="#6A1B9A" /> Mentors</h2>
+        <p style={{ color:"#777", fontSize:14, margin:0 }}>Batch-top seniors who teach for FREE. Book a session or message them directly.</p>
+      </div>
+      <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:24 }}>
+        {faculties.map(f => <button key={f} onClick={() => setFilter(f)} style={btn(filter===f, facColor[f]||"#6A1B9A")}>{f==="all"?"All Faculties":f}</button>)}
+      </div>
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(300px, 1fr))", gap:16 }}>
+        {list.map(m => (
+          <div key={m.id} onClick={() => setSelected(m)} style={{ background:"white", border:"1px solid #EBEBEB", borderRadius:16, overflow:"hidden", cursor:"pointer", transition:"all 0.15s" }}
+            onMouseEnter={e => { e.currentTarget.style.transform="translateY(-3px)"; e.currentTarget.style.boxShadow=`0 8px 24px ${m.color}20`; e.currentTarget.style.borderColor=m.color+"40"; }}
+            onMouseLeave={e => { e.currentTarget.style.transform="none"; e.currentTarget.style.boxShadow="none"; e.currentTarget.style.borderColor="#EBEBEB"; }}>
+            <div style={{ background:`linear-gradient(135deg, ${m.color}10, ${m.color}25)`, padding:"20px", display:"flex", gap:14, alignItems:"center" }}>
+              <div style={{ background:m.color, borderRadius:"50%", width:52, height:52, display:"flex", alignItems:"center", justifyContent:"center", color:"white", fontWeight:900, fontSize:16, flexShrink:0 }}>{m.avatar}</div>
+              <div style={{ flex:1 }}>
+                <div style={{ fontWeight:800, fontSize:15, color:"#1B4332" }}>{m.name}</div>
+                <div style={{ fontSize:11, color:"#777", marginTop:2 }}>{m.faculty}</div>
+                <span style={{ background: m.available?"#E8F5E9":"#F5F5F5", color: m.available?"#2E7D32":"#999", fontSize:10, padding:"2px 8px", borderRadius:20, fontWeight:700, display:"inline-block", marginTop:4 }}>{m.available?"🟢 Available":"⚪ Unavailable"}</span>
+              </div>
+              <div style={{ textAlign:"right" }}>
+                <div style={{ fontSize:16, fontWeight:900, color:m.color }}>{m.rating}</div>
+                <div style={{ fontSize:10, color:"#AAA" }}>★ rating</div>
+              </div>
+            </div>
+            <div style={{ padding:"14px 18px" }}>
+              <p style={{ fontSize:12, color:"#666", margin:"0 0 12px", lineHeight:1.5 }}>{m.bio}</p>
+              <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
+                {m.expertise.map(e => <span key={e} style={{ background:`${m.color}15`, color:m.color, fontSize:10, padding:"3px 8px", borderRadius:20, fontWeight:600 }}>{e}</span>)}
+              </div>
+              <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginTop:12 }}>
+                <span style={{ fontSize:11, color:"#AAA" }}>🎓 {m.sessions} sessions done</span>
+                <span style={{ fontSize:12, fontWeight:700, color:GREEN }}>{m.sessionFee} →</span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function LiveSessionsPage() {
+  const [filter, setFilter] = useState("all");
+  const faculties = ["all", ...new Set(LIVE_DATA.map(l => l.faculty))];
+  const facColor = { Computing:"#1565C0", Business:"#006B3C", Engineering:"#BF360C", Science:"#6A1B9A", Law:"#37474F" };
+  const list = filter==="all" ? LIVE_DATA : LIVE_DATA.filter(l => l.faculty===filter);
+  const liveNow = list.filter(l => l.status==="live");
+  const upcoming = list.filter(l => l.status==="upcoming");
+  const full = list.filter(l => l.status==="full");
+
+  const SessionCard = ({ s }) => (
+    <div style={{ background:"white", border:`2px solid ${s.status==="live"?"#F44336":s.status==="full"?"#E0E0E0":s.color+"30"}`, borderRadius:16, overflow:"hidden", transition:"all 0.15s" }}
+      onMouseEnter={e => { if(s.status!=="full") { e.currentTarget.style.transform="translateY(-3px)"; e.currentTarget.style.boxShadow=`0 8px 24px ${s.color}20`; }}}
+      onMouseLeave={e => { e.currentTarget.style.transform="none"; e.currentTarget.style.boxShadow="none"; }}>
+      {s.status==="live" && (
+        <div style={{ background:"#F44336", color:"white", padding:"6px 16px", fontSize:12, fontWeight:800, display:"flex", alignItems:"center", gap:6 }}>
+          <span style={{ width:8, height:8, borderRadius:"50%", background:"white", display:"inline-block", animation:"pulse 1s infinite" }} />
+          LIVE NOW
+        </div>
+      )}
+      <div style={{ background:s.bg, padding:"16px", borderBottom:`2px solid ${s.color}20` }}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:8 }}>
+          <h3 style={{ fontSize:13, fontWeight:800, color:"#1B4332", margin:0, lineHeight:1.4, flex:1 }}>{s.title}</h3>
+          <span style={{ background:s.color, color:"white", fontSize:10, padding:"3px 8px", borderRadius:8, fontWeight:700, flexShrink:0, marginLeft:4 }}>{s.module}</span>
+        </div>
+      </div>
+      <div style={{ padding:"14px 16px" }}>
+        <div style={{ display:"flex", gap:12, flexWrap:"wrap", marginBottom:12 }}>
+          <span style={{ fontSize:12, color:"#666", display:"flex", alignItems:"center", gap:4 }}><Mic size={12} color={s.color} /> {s.mentor}</span>
+          <span style={{ fontSize:12, color:"#666", display:"flex", alignItems:"center", gap:4 }}><Clock size={12} color="#999" /> {s.duration}</span>
+          {s.status !== "live" && <span style={{ fontSize:12, color:"#666", display:"flex", alignItems:"center", gap:4 }}><Calendar size={12} color="#999" /> {s.date} • {s.time}</span>}
+        </div>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+          <div>
+            <div style={{ fontSize:11, color:"#BBB", marginBottom:3 }}>{s.enrolled}/{s.capacity} enrolled</div>
+            <div style={{ background:"#F0F0F0", borderRadius:4, height:6, width:140, overflow:"hidden" }}>
+              <div style={{ background: s.status==="full"?"#E0E0E0":s.color, height:"100%", width:`${(s.enrolled/s.capacity)*100}%`, borderRadius:4 }} />
+            </div>
+          </div>
+          <button style={{ background: s.status==="live"?"#F44336": s.status==="full"?"#E0E0E0":s.color, color:"white", border:"none", borderRadius:10, padding:"8px 16px", fontSize:12, fontWeight:700, cursor: s.status==="full"?"not-allowed":"pointer" }}>
+            {s.status==="live"?"Join Live →": s.status==="full"?"Session Full":"Register →"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div style={{ padding:"28px 24px", maxWidth:1100, margin:"0 auto" }}>
+      <div style={{ marginBottom:20 }}>
+        <h2 style={{ fontSize:22, fontWeight:900, color:"#1B4332", margin:"0 0 4px", display:"flex", alignItems:"center", gap:8 }}><Radio size={22} color="#C62828" /> Live Sessions</h2>
+        <p style={{ color:"#777", fontSize:14, margin:0 }}>Exam kalin live kuppiya sessions — register කරලා join කරන්න. සෑම week-ekamaෙ!</p>
+      </div>
+      <div style={{ display:"flex", gap:8, flexWrap:"wrap", marginBottom:24 }}>
+        {faculties.map(f => <button key={f} onClick={() => setFilter(f)} style={btn(filter===f, facColor[f]||"#C62828")}>{f==="all"?"All Faculties":f}</button>)}
+      </div>
+      {liveNow.length > 0 && (
+        <div style={{ marginBottom:32 }}>
+          <h3 style={{ fontSize:15, fontWeight:800, color:"#F44336", marginBottom:14, display:"flex", alignItems:"center", gap:8 }}>
+            <span style={{ width:10, height:10, borderRadius:"50%", background:"#F44336", display:"inline-block" }} /> Live Right Now
+          </h3>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(320px, 1fr))", gap:14 }}>
+            {liveNow.map(s => <SessionCard key={s.id} s={s} />)}
+          </div>
+        </div>
+      )}
+      {upcoming.length > 0 && (
+        <div style={{ marginBottom:32 }}>
+          <h3 style={{ fontSize:15, fontWeight:800, color:"#1B4332", marginBottom:14 }}>📅 Upcoming Sessions</h3>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(320px, 1fr))", gap:14 }}>
+            {upcoming.map(s => <SessionCard key={s.id} s={s} />)}
+          </div>
+        </div>
+      )}
+      {full.length > 0 && (
+        <div>
+          <h3 style={{ fontSize:15, fontWeight:800, color:"#999", marginBottom:14 }}>🔒 Full Sessions</h3>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(320px, 1fr))", gap:14 }}>
+            {full.map(s => <SessionCard key={s.id} s={s} />)}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SearchResults({ query, onPickModule }) {
+  const results = useMemo(() => {
+    if (!query || query.length < 2) return { modules:[], notes:[], papers:[] };
+    const q = query.toLowerCase();
+    const out = [];
+    for (const f of FACULTIES) for (const d of f.degrees) for (const m of d.modules) {
+      if (m.name.toLowerCase().includes(q) || m.code.toLowerCase().includes(q) || d.name.toLowerCase().includes(q) || f.name.toLowerCase().includes(q))
+        out.push({ f, d, m });
+    }
+    const noteRes = NOTES_DATA.filter(n => n.title.toLowerCase().includes(q)||n.code.toLowerCase().includes(q)||n.module.toLowerCase().includes(q));
+    const paperRes = PAPERS_DATA.filter(p => p.title.toLowerCase().includes(q)||p.code.toLowerCase().includes(q)||p.module.toLowerCase().includes(q));
+    return { modules: out.slice(0,10), notes: noteRes.slice(0,5), papers: paperRes.slice(0,5) };
+  }, [query]);
+
+  const total = (results.modules?.length||0) + (results.notes?.length||0) + (results.papers?.length||0);
+  return (
+    <div style={{ padding:"28px 24px", maxWidth:1100, margin:"0 auto" }}>
+      <h2 style={{ fontSize:18, fontWeight:800, color:"#1B4332", marginBottom:20 }}>
+        "<span style={{ color:GREEN }}>{query}</span>" — {total} results
+      </h2>
+      {results.modules?.length > 0 && (
+        <div style={{ marginBottom:28 }}>
+          <h3 style={{ fontSize:14, fontWeight:700, color:"#666", marginBottom:12, display:"flex", alignItems:"center", gap:6 }}><Video size={15} color={GREEN} /> Video Modules ({results.modules.length})</h3>
+          <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
+            {results.modules.map(({ f, d, m }) => (
+              <button key={`${f.id}-${d.id}-${m.id}`} onClick={() => onPickModule(f,d,m)}
+                style={{ background:"white", border:"1px solid #E8E8E8", borderRadius:12, padding:"13px 16px", cursor:"pointer", textAlign:"left", display:"flex", alignItems:"center", gap:12 }}
+                onMouseEnter={e => e.currentTarget.style.borderColor=f.color}
+                onMouseLeave={e => e.currentTarget.style.borderColor="#E8E8E8"}>
+                <span style={{ fontSize:22, flexShrink:0 }}>{f.icon}</span>
+                <div style={{ flex:1 }}>
+                  <div style={{ fontWeight:700, color:"#1B4332", fontSize:14 }}>{m.name} <span style={{ color:"#CCC", fontWeight:400 }}>({m.code})</span></div>
+                  <div style={{ fontSize:12, color:"#999", marginTop:2 }}>{f.short} → {d.code} • Year {m.year} • {m.videos.length} videos</div>
+                </div>
+                <ChevronRight size={15} color="#CCC" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {results.notes?.length > 0 && (
+        <div style={{ marginBottom:28 }}>
+          <h3 style={{ fontSize:14, fontWeight:700, color:"#666", marginBottom:12 }}><FileText size={15} color="#1565C0" /> Notes ({results.notes.length})</h3>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(260px, 1fr))", gap:12 }}>
+            {results.notes.map(n => <ResourceCard key={n.id} item={n} type="notes" />)}
+          </div>
+        </div>
+      )}
+      {results.papers?.length > 0 && (
+        <div>
+          <h3 style={{ fontSize:14, fontWeight:700, color:"#666", marginBottom:12 }}><ClipboardList size={15} color="#BF360C" /> Past Papers ({results.papers.length})</h3>
+          <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(260px, 1fr))", gap:12 }}>
+            {results.papers.map(p => <ResourceCard key={p.id} item={p} type="papers" />)}
+          </div>
+        </div>
+      )}
+      {total === 0 && <p style={{ color:"#999" }}>No results. Try "Financial Accounting", "BAF", "Java", "PRG101"...</p>}
+    </div>
+  );
+}
+
+function AuthModal({ mode, setMode, onClose, onDone }) {
+  const [f, setF] = useState({ name:"", email:"", password:"", degree:"" });
+  const [err, setErr] = useState("");
+  const handle = () => {
+    if (!f.email || !f.password) { setErr("Email සහ password fill කරන්න!"); return; }
+    if (mode === "register" && !f.name) { setErr("Name fill කරන්න!"); return; }
+    onDone({ name: f.name || f.email.split("@")[0], email: f.email, degree: f.degree });
+  };
+  return (
+    <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.55)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:20 }}>
+      <div style={{ background:"white", borderRadius:20, padding:"30px", width:"100%", maxWidth:400, position:"relative" }}>
+        <button onClick={onClose} style={{ position:"absolute", top:14, right:14, background:"#F5F5F5", border:"none", borderRadius:"50%", width:30, height:30, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}><X size={15} /></button>
+        <div style={{ textAlign:"center", marginBottom:22 }}>
+          <div style={{ background:GREEN_BG, borderRadius:"50%", width:56, height:56, display:"flex", alignItems:"center", justifyContent:"center", margin:"0 auto 10px" }}>
+            <GraduationCap size={28} color={GREEN} />
+          </div>
+          <h2 style={{ fontSize:20, fontWeight:800, color:"#1B4332", margin:"0 0 3px" }}>Kuppiya Platform</h2>
+          <p style={{ color:"#999", fontSize:13, margin:0 }}>NSBM Green University</p>
+        </div>
+        <div style={{ display:"flex", background:"#F5F5F5", borderRadius:10, padding:3, marginBottom:20 }}>
+          {["login","register"].map(m => (
+            <button key={m} onClick={() => { setMode(m); setErr(""); }} style={{ flex:1, background: mode===m?"white":"transparent", border:"none", borderRadius:8, padding:"8px", fontWeight:700, fontSize:13, cursor:"pointer", color: mode===m?GREEN:"#888" }}>
+              {m==="login"?"Sign In":"Register"}
+            </button>
+          ))}
+        </div>
+        <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
+          {mode==="register" && <input placeholder="Full Name" value={f.name} onChange={e=>setF({...f,name:e.target.value})} style={{ padding:"11px 13px", border:"1.5px solid #E0E0E0", borderRadius:10, fontSize:13, outline:"none" }} />}
+          <input type="email" placeholder="Email Address" value={f.email} onChange={e=>setF({...f,email:e.target.value})} style={{ padding:"11px 13px", border:"1.5px solid #E0E0E0", borderRadius:10, fontSize:13, outline:"none" }} />
+          <input type="password" placeholder="Password" value={f.password} onChange={e=>setF({...f,password:e.target.value})} style={{ padding:"11px 13px", border:"1.5px solid #E0E0E0", borderRadius:10, fontSize:13, outline:"none" }} onKeyDown={e=>e.key==="Enter"&&handle()} />
+          {mode==="register" && (
+            <select value={f.degree} onChange={e=>setF({...f,degree:e.target.value})} style={{ padding:"11px 13px", border:"1.5px solid #E0E0E0", borderRadius:10, fontSize:13, outline:"none", background:"white" }}>
+              <option value="">-- Select Your Degree --</option>
+              {FACULTIES.map(fc => fc.degrees.map(d => (<option key={d.id} value={d.name}>{d.code} – {d.name}</option>)))}
+            </select>
+          )}
+          {err && <p style={{ color:"#E53935", fontSize:12, margin:0 }}>{err}</p>}
+          <button onClick={handle} style={{ background:GREEN, color:"white", border:"none", borderRadius:10, padding:"12px", fontWeight:800, fontSize:14, cursor:"pointer" }}>
+            {mode==="login"?"Sign In":"Create Account"}
+          </button>
+          <p style={{ textAlign:"center", fontSize:11, color:"#BBB", margin:0 }}>Demo site — any email/password works ✓</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [activeTab, setActiveTab] = useState("home");
+  const [fac, setFac] = useState(null);
+  const [deg, setDeg] = useState(null);
+  const [mod, setMod] = useState(null);
+  const [subView, setSubView] = useState("faculties");
+  const [search, setSearch] = useState("");
+  const [showAuth, setShowAuth] = useState(false);
+  const [authMode, setAuthMode] = useState("login");
+  const [user, setUser] = useState(null);
+
+  const goHome = () => { setActiveTab("home"); setFac(null); setDeg(null); setMod(null); setSubView("faculties"); setSearch(""); };
+  const goFaculty = (f) => { setFac(f); setDeg(null); setMod(null); setSubView("degrees"); setActiveTab("modules"); };
+  const goDegree = (d) => { setDeg(d); setMod(null); setSubView("modules"); };
+  const goModule = (m) => { setMod(m); setSubView("videos"); };
+  const pickFromSearch = (f, d, m) => { setFac(f); setDeg(d); setMod(m); setSubView("videos"); setActiveTab("modules"); setSearch(""); };
+
+  const getBreadcrumb = () => {
+    const parts = [{ label:"🏠 Home", onClick: goHome }];
+    if (activeTab === "modules") {
+      if (fac) parts.push({ label: fac.name, onClick: () => { setSubView("degrees"); setDeg(null); setMod(null); } });
+      if (deg) parts.push({ label: deg.code, onClick: () => { setSubView("modules"); setMod(null); } });
+      if (mod) parts.push({ label: mod.name, onClick: null });
+    } else {
+      const tabLabels = { notes:"Notes", papers:"Past Papers", marking:"Marking Schemes", mentors:"Mentors", live:"Live Sessions" };
+      if (tabLabels[activeTab]) parts.push({ label: tabLabels[activeTab], onClick: null });
+    }
+    return parts;
+  };
+
+  const showBreadcrumb = activeTab !== "home" && !search;
+
+  return (
+    <div style={{ minHeight:"100vh", background:"#F8FAF8", fontFamily:"-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" }}>
+      <Navbar
+        search={search} setSearch={setSearch} user={user}
+        onLogin={() => { setAuthMode("login"); setShowAuth(true); }}
+        onLogout={() => setUser(null)}
+        goHome={goHome}
+        activeTab={activeTab}
+        setActiveTab={(t) => { setActiveTab(t); setFac(null); setDeg(null); setMod(null); setSubView("faculties"); }}
+      />
+      {showBreadcrumb && <Breadcrumb parts={getBreadcrumb()} />}
+      {search.length >= 2 ? (
+        <SearchResults query={search} onPickModule={pickFromSearch} />
+      ) : activeTab === "home" ? (
+        <Home onBrowse={() => setActiveTab("modules")} onFacultySelect={goFaculty} setActiveTab={(t) => { setActiveTab(t); setFac(null); setDeg(null); setMod(null); }} />
+      ) : activeTab === "modules" ? (
+        subView === "faculties" ? (
+          <div style={{ padding:24, maxWidth:1100, margin:"0 auto" }}>
+            <h2 style={{ color:"#1B4332", fontSize:20, marginBottom:20 }}>All Faculties</h2>
+            <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit, minmax(180px, 1fr))", gap:14 }}>
+              {FACULTIES.map(f => (
+                <button key={f.id} onClick={() => goFaculty(f)} style={{ background:f.bg, border:`2px solid ${f.color}25`, borderRadius:14, padding:"20px 14px", cursor:"pointer", textAlign:"center", display:"flex", flexDirection:"column", alignItems:"center", gap:10 }}>
+                  <span style={{ fontSize:32 }}>{f.icon}</span>
+                  <span style={{ fontWeight:700, fontSize:13, color:f.color }}>{f.name}</span>
+                  <span style={{ fontSize:12, color:"#888" }}>{f.degrees.length} degrees</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : subView === "degrees" && fac ? (
+          <DegreeList faculty={fac} onSelect={goDegree} />
+        ) : subView === "modules" && deg ? (
+          <ModuleList faculty={fac} degree={deg} onSelect={goModule} />
+        ) : subView === "videos" && mod ? (
+          <VideoGrid faculty={fac} degree={deg} mod={mod} />
+        ) : null
+      ) : activeTab === "notes" ? <NotesPage />
+        : activeTab === "papers" ? <PastPapersPage />
+        : activeTab === "marking" ? <MarkingSchemesPage />
+        : activeTab === "mentors" ? <MentorsPage />
+        : activeTab === "live" ? <LiveSessionsPage />
+        : null}
+      {showAuth && <AuthModal mode={authMode} setMode={setAuthMode} onClose={() => setShowAuth(false)} onDone={(u) => { setUser(u); setShowAuth(false); }} />}
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>
